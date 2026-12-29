@@ -33,6 +33,18 @@ pub trait TrackerClient: Send + Sync {
     fn request<'a>(&'a self, url: &'a TrackerUrl, profile: &'a ClientProfile) -> TrackerFuture<'a>;
 }
 
+impl<T: TrackerClient + ?Sized> TrackerClient for Box<T> {
+    fn request<'a>(&'a self, url: &'a TrackerUrl, profile: &'a ClientProfile) -> TrackerFuture<'a> {
+        (**self).request(url, profile)
+    }
+}
+
+impl<T: TrackerClient + ?Sized> TrackerClient for std::sync::Arc<T> {
+    fn request<'a>(&'a self, url: &'a TrackerUrl, profile: &'a ClientProfile) -> TrackerFuture<'a> {
+        (**self).request(url, profile)
+    }
+}
+
 /// Sends each request over the transport its address asks for: HTTP(S) or UDP.
 pub struct DispatchingTrackerClient<H, U> {
     pub http: H,

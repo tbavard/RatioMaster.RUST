@@ -31,7 +31,10 @@ async fn main() -> std::io::Result<()> {
             } else {
                 format!("d8:completei128e10:incompletei17e8:intervali{interval}e12:min intervali60e5:peers0:e")
             };
-            let answer = format!("HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: {}\r\n\r\n{body}", body.len());
+            let answer = format!(
+                "HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: {}\r\n\r\n{body}",
+                body.len()
+            );
             let _ = stream.write_all(answer.as_bytes()).await;
         });
     }
