@@ -42,12 +42,14 @@ impl MemoryReadResult {
 }
 
 /// The memory of one process, as readable regions.
+#[cfg_attr(not(any(windows, target_os = "linux")), allow(dead_code))]
 pub(crate) trait ProcessMemory {
     fn regions(&mut self) -> Vec<(usize, usize)>;
     fn read(&mut self, address: usize, buffer: &mut [u8]) -> usize;
 }
 
 /// Scans every readable region in 1 MiB steps; reads overlap so a match across two steps is found.
+#[cfg_attr(not(any(windows, target_os = "linux")), allow(dead_code))]
 pub(crate) fn scan(memory: &mut dyn ProcessMemory, pattern: &[u8]) -> Option<ClientIdentityHint> {
     let mut buffer = vec![0u8; CHUNK_SIZE + pattern.len() + WINDOW_AFTER];
     for (base, size) in memory.regions() {
