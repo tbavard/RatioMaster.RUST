@@ -1,1 +1,9 @@
-//! UI-free core of RatioMaster.RUST.
+//! UI-free core of RatioMaster.RUST: bencode, torrent files, client emulation, tracker transport and the announce engine.
+
+pub mod bencode;
+pub mod clients;
+pub mod format;
+pub mod percent;
+pub mod torrent;
+pub mod tracker_url;
+pub mod updates;
