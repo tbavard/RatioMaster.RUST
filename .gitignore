@@ -1,0 +1,26 @@
+# Build output
+/target/
+/dist/
+node_modules/
+/src-tauri/gen/schemas/
+artifacts/
+
+# Tests
+coverage/
+*.profraw
+
+# IDEs
+.vs/
+.idea/
+.vscode/
+*.user
+
+# OS files
+Thumbs.db
+Desktop.ini
+.DS_Store
+~$*
+
+# Secrets
+*.key
+.env
