@@ -2,6 +2,7 @@
 
 pub mod bencode;
 pub mod clients;
+pub mod engine;
 pub mod format;
 pub mod net;
 pub mod percent;
