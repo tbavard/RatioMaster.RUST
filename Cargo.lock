@@ -3372,6 +3372,7 @@ checksum = "63b8176103e19a2643978565ca18b50549f6101881c443590420e4dc998a3c69"
 name = "ratiomaster"
 version = "1.0.0"
 dependencies = [
+ "chrono",
  "ratiomaster-app",
  "ratiomaster-core",
  "serde",
@@ -3387,6 +3388,10 @@ dependencies = [
  "tauri-plugin-updater",
  "tauri-plugin-window-state",
  "tokio",
+ "tokio-util",
+ "ts-rs",
+ "url",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

@@ -518,7 +518,7 @@ impl TorrentManager {
     pub fn resume_running(self: &Arc<Self>) {
         let ids: Vec<String> = lock(&self.items)
             .iter()
-            .filter(|i| i.was_running)
+            .filter(|i| i.was_running || i.resume_next_time)
             .map(Item::id)
             .collect();
         for id in &ids {

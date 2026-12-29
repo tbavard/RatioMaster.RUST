@@ -7,9 +7,11 @@ use rstest::rstest;
 
 type Respond = Box<dyn Fn() -> Result<HttpResponse, String> + Send + Sync>;
 
+type Recorded = Vec<(String, Vec<(String, String)>)>;
+
 struct Stub {
     respond: Respond,
-    requests: Mutex<Vec<(String, Vec<(String, String)>)>>,
+    requests: Mutex<Recorded>,
 }
 
 impl HttpGet for Stub {
