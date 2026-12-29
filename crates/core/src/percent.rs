@@ -28,12 +28,13 @@ pub fn decode(text: &str) -> Vec<u8> {
     let mut bytes = Vec::with_capacity(units.len());
     let mut i = 0;
     while i < units.len() {
-        if units[i] == u16::from(b'%') && i + 2 < units.len() {
-            if let (Some(high), Some(low)) = (hex_value(units[i + 1]), hex_value(units[i + 2])) {
-                bytes.push(high << 4 | low);
-                i += 3;
-                continue;
-            }
+        if units[i] == u16::from(b'%')
+            && i + 2 < units.len()
+            && let (Some(high), Some(low)) = (hex_value(units[i + 1]), hex_value(units[i + 2]))
+        {
+            bytes.push(high << 4 | low);
+            i += 3;
+            continue;
         }
         #[allow(clippy::cast_possible_truncation)]
         bytes.push(units[i] as u8);

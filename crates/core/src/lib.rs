@@ -3,7 +3,9 @@
 pub mod bencode;
 pub mod clients;
 pub mod format;
+pub mod net;
 pub mod percent;
 pub mod torrent;
+pub mod tracker;
 pub mod tracker_url;
 pub mod updates;
