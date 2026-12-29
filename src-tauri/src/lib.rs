@@ -191,6 +191,10 @@ pub fn run() {
     let start_minimized = args.iter().skip(1).any(|a| a.eq_ignore_ascii_case("--minimized"));
     let cwd = std::env::current_dir().unwrap_or_default();
     let initial_paths = torrent_paths(&args, &cwd);
+    // Callbacks of the event loop (setup, menus, synchronous commands) start sessions and timers: give them the
+    // Tokio runtime of Tauri for the whole life of the application.
+    let runtime = tauri::async_runtime::handle();
+    let _runtime = runtime.inner().enter();
 
     let app = tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, argv, cwd| {

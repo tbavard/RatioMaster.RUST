@@ -41,6 +41,7 @@ pub struct TorrentOptions {
     pub upload_rate_kib: f64,
     pub download_rate_kib: f64,
     pub initial_percent: f64,
+    #[ts(type = "number")]
     pub stop_kind_index: i64,
     pub stop_value: f64,
     pub custom_peer_id: String,
