@@ -68,6 +68,7 @@ jobs:
         run: git diff --exit-code -- ui/src/lib/bindings
 
       - name: Front end
+        shell: bash
         run: |
           npm run check
           npm test
