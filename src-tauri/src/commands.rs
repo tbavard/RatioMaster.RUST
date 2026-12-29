@@ -295,6 +295,7 @@ pub fn update_settings(app: AppHandle, state: State<'_, AppState>, settings: App
             client_ports: ports,
             skipped_update_version: skipped,
             legacy_proxy_password: None,
+            legacy_start_with_windows: None,
             ..settings
         };
     });

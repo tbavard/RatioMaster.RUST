@@ -57,7 +57,8 @@ fn settings_keep_the_field_names_and_enum_texts_of_the_dotnet_version() {
 
 #[test]
 fn start_with_windows_of_older_files_becomes_start_at_login() {
-    let settings: AppSettings = serde_json::from_str(r#"{"StartWithWindows": true}"#).unwrap();
+    let mut settings: AppSettings = serde_json::from_str(r#"{"StartWithWindows": true}"#).unwrap();
+    settings.normalize();
     assert!(settings.start_at_login);
 }
 

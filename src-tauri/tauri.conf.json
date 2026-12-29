@@ -32,13 +32,21 @@
         "img-src": "'self' data:",
         "connect-src": "ipc: http://ipc.localhost"
       },
-      "dangerousDisableAssetCspModification": ["style-src"]
+      "dangerousDisableAssetCspModification": [
+        "style-src"
+      ]
     }
   },
   "bundle": {
     "active": true,
-    "targets": ["nsis", "app", "dmg", "appimage", "deb"],
-    "createUpdaterArtifacts": false,
+    "targets": [
+      "nsis",
+      "app",
+      "dmg",
+      "appimage",
+      "deb"
+    ],
+    "createUpdaterArtifacts": true,
     "publisher": "Thibault Bavard",
     "copyright": "Copyright (c) 2006-2016 Nikolay Kostov, (c) 2026 Thibault Bavard",
     "category": "Utility",
@@ -60,14 +68,21 @@
     },
     "linux": {
       "deb": {
-        "depends": ["libayatana-appindicator3-1"]
+        "depends": [
+          "libayatana-appindicator3-1"
+        ]
       }
-    }
+    },
+    "longDescription": "RatioMaster.RUST fakes the upload and download stats of torrents to BitTorrent trackers, emulating popular clients byte for byte. It never downloads or uploads any file content.",
+    "homepage": "https://github.com/tbavard/RatioMaster.RUST",
+    "license": "MIT"
   },
   "plugins": {
     "updater": {
-      "pubkey": "",
-      "endpoints": [],
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEMxODY2MTNEQzdDNTlDMDIKUldRQ25NWEhQV0dHd1J2MzVWeGdybHVyZUR4SWJjRnlxVTNzVVNVUFkxQXM3YzdIODlQbnlmT2cK",
+      "endpoints": [
+        "https://github.com/tbavard/RatioMaster.RUST/releases/latest/download/latest.json"
+      ],
       "windows": {
         "installMode": "passive"
       }

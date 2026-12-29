@@ -80,8 +80,11 @@ pub struct AppSettings {
     pub check_for_updates: bool,
     /// The torrents running when RatioMaster closed start again at the next launch.
     pub resume_torrents_on_start: bool,
-    #[serde(alias = "StartWithWindows")]
     pub start_at_login: bool,
+    /// The name of the field in RatioMaster.NET; read once into `start_at_login`.
+    #[serde(rename = "StartWithWindows", skip_serializing)]
+    #[ts(skip)]
+    pub legacy_start_with_windows: Option<bool>,
     pub show_notifications: bool,
     pub include_pre_releases: bool,
     pub skipped_update_version: String,
@@ -126,6 +129,7 @@ impl Default for AppSettings {
             check_for_updates: true,
             resume_torrents_on_start: true,
             start_at_login: false,
+            legacy_start_with_windows: None,
             show_notifications: true,
             include_pre_releases: false,
             skipped_update_version: String::new(),
@@ -141,6 +145,9 @@ impl Default for AppSettings {
 impl AppSettings {
     /// Brings every value back into its range, as the settings page does.
     pub fn normalize(&mut self) {
+        if let Some(start) = self.legacy_start_with_windows.take() {
+            self.start_at_login = start;
+        }
         let non_negative = |v: &mut i32| *v = (*v).max(0);
         for value in [
             &mut self.upload_rate_ki_b,
