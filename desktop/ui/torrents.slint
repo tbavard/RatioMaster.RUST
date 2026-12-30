@@ -99,8 +99,10 @@ export component TorrentsPage inherits Rectangle {
             text: "Torrents";
         }
 
+        // The right edge of the search box lines up with the details, which leave room for their scroll bar.
         HorizontalLayout {
             spacing: 6px;
+            padding-right: 6px;
             Button {
                 icon: Icons.add;
                 colorize-icon: true;
@@ -340,6 +342,7 @@ export component TorrentsPage inherits Rectangle {
         if Store.torrent-count > 0: HorizontalLayout {
             alignment: end;
             spacing: 20px;
+            padding-right: 6px;
             Caption {
                 text: Store.totals.upload-text;
                 color: Theme.text;

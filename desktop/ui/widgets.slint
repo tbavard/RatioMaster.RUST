@@ -186,6 +186,7 @@ export component SplitButton inherits Rectangle {
     callback clicked();
     callback open-menu(position: Point);
     height: 32px;
+    horizontal-stretch: 0;
     border-width: 1px;
     border-color: Theme.control-stroke;
     border-radius: Theme.radius;
@@ -233,7 +234,7 @@ export component SplitButton inherits Rectangle {
             background: Theme.control-stroke;
         }
         arrow := Rectangle {
-            width: 28px;
+            width: 26px;
             border-top-right-radius: Theme.radius;
             border-bottom-right-radius: Theme.radius;
             background: arrow-touch.has-hover ? Theme.control-hover : transparent;
