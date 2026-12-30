@@ -556,7 +556,7 @@ pub fn run() {
         .build()
         .expect("the async runtime starts");
     // The callbacks of the interface start sessions and timers: they run inside the runtime.
-    let _runtime = runtime.enter();
+    let entered = runtime.enter();
 
     // Another data folder, for tests and benchmarks.
     let data = std::env::var_os("RATIOMASTER_DATA_DIR").map_or_else(
@@ -682,10 +682,20 @@ pub fn run() {
     ));
 
     let _ = slint::run_event_loop_until_quit();
+    drop(entered);
 
+    // The system ended the loop (Quit of the macOS menu, for example): the torrents still stop properly.
+    if state.begin_stopping() {
+        if let Some(ui) = ui::uninstall() {
+            window::save_placement(&ui, &state.data_dir);
+        }
+        let _ = runtime.block_on(tokio::time::timeout(
+            Duration::from_secs(15),
+            window::prepare_exit(state),
+        ));
+    }
     drop(ui::uninstall());
     drop(window);
-    drop(_runtime);
     runtime.shutdown_timeout(Duration::from_secs(2));
     if state.wants_restart()
         && let Ok(exe) = std::env::current_exe()
