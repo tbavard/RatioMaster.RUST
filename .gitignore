@@ -1,8 +1,5 @@
 # Build output
 /target/
-/dist/
-node_modules/
-/src-tauri/gen/schemas/
 artifacts/
 
 # Tests

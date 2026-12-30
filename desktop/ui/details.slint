@@ -1,0 +1,428 @@
+import { Button, ComboBox, LineEdit } from "std-widgets.slint";
+import { Theme } from "theme.slint";
+import { Store, Api } from "store.slint";
+import { Card, Caption, Heading, Icon, Icons, StatusDot, NumberBox, ClientPicker } from "widgets.slint";
+
+component Section inherits Rectangle {
+    background: Theme.card;
+    border-width: 1px;
+    border-color: Theme.card-stroke;
+    border-radius: Theme.radius-card;
+    VerticalLayout {
+        padding-left: 14px;
+        padding-right: 14px;
+        padding-top: 12px;
+        padding-bottom: 12px;
+        spacing: 10px;
+        @children
+    }
+}
+
+component Figure inherits Rectangle {
+    in property <string> label;
+    in property <string> value;
+    in property <string> line;
+    border-radius: 6px;
+    background: Theme.layer;
+    border-width: 1px;
+    border-color: Theme.card-stroke;
+    VerticalLayout {
+        padding: 8px;
+        alignment: center;
+        Caption {
+            text: root.label;
+            horizontal-alignment: center;
+        }
+        Text {
+            text: root.value;
+            font-size: 18px;
+            font-weight: 600;
+            color: Theme.text;
+            horizontal-alignment: center;
+            overflow: elide;
+        }
+        Caption {
+            text: root.line;
+            horizontal-alignment: center;
+        }
+    }
+}
+
+component Stat inherits VerticalLayout {
+    in property <string> label;
+    in property <string> value;
+    Caption {
+        text: root.label;
+        color: Theme.text-3;
+        horizontal-alignment: center;
+    }
+    Text {
+        text: root.value;
+        color: Theme.text;
+        horizontal-alignment: center;
+        overflow: elide;
+    }
+}
+
+component Field inherits VerticalLayout {
+    in property <string> label;
+    spacing: 6px;
+    Text {
+        text: root.label;
+        color: Theme.text;
+        overflow: elide;
+    }
+    @children
+}
+
+export component TorrentDetails inherits VerticalLayout {
+    property <bool> locked: Store.selected.is-running;
+    spacing: 10px;
+    padding-bottom: 8px;
+
+    Section {
+        Text {
+            text: Store.selected.name;
+            font-size: 16px;
+            font-weight: 600;
+            color: Theme.text;
+            overflow: elide;
+        }
+        Caption {
+            text: Store.selected.details;
+            color: Theme.text-3;
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            VerticalLayout {
+                alignment: center;
+                StatusDot {
+                    status: Store.selected.status;
+                    not-started: Store.selected.not-started;
+                }
+            }
+            Text {
+                text: Store.selected.status-line;
+                color: Theme.text;
+                wrap: word-wrap;
+            }
+        }
+        if Store.selected.has-error: Rectangle {
+            border-radius: Theme.radius;
+            background: Store.selected.error-is-refusal ? Theme.critical-bg : Theme.caution-bg;
+            VerticalLayout {
+                padding-left: 12px;
+                padding-right: 12px;
+                padding-top: 8px;
+                padding-bottom: 8px;
+                spacing: 2px;
+                Text {
+                    text: Store.selected.error-title;
+                    font-weight: 600;
+                    color: Theme.text;
+                    wrap: word-wrap;
+                }
+                Text {
+                    text: Store.selected.error-text;
+                    color: Theme.text;
+                    wrap: word-wrap;
+                }
+            }
+        }
+    }
+
+    Section {
+        HorizontalLayout {
+            spacing: 8px;
+            Figure {
+                label: "Uploaded";
+                value: Store.selected.uploaded-text;
+                line: Store.selected.upload-rate-line;
+            }
+            Figure {
+                label: "Downloaded";
+                value: Store.selected.downloaded-text;
+                line: Store.selected.download-rate-line;
+            }
+            Figure {
+                label: "Ratio";
+                value: Store.selected.ratio-text;
+                line: Store.selected.progress-line;
+            }
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            Stat {
+                label: "Seeders / Leechers";
+                value: Store.selected.swarm-text;
+            }
+            Stat {
+                label: "Running time";
+                value: Store.selected.elapsed-text;
+            }
+            Stat {
+                label: "Next announce";
+                value: Store.selected.next-announce-text;
+            }
+        }
+        Rectangle {
+            height: 1px;
+            background: Theme.divider;
+        }
+        Caption {
+            text: Store.selected.all-time-text;
+            color: Theme.text-3;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+            overflow: clip;
+        }
+    }
+
+    Section {
+        Heading {
+            text: "Speed";
+        }
+        Caption {
+            text: "Applied right away, even while the torrent runs.";
+        }
+        HorizontalLayout {
+            spacing: 12px;
+            Field {
+                label: "Upload (KiB/s)";
+                NumberBox {
+                    label: "Upload (KiB/s)";
+                    value <=> Store.draft.upload;
+                    edited => {
+                        Api.draft-changed();
+                    }
+                }
+            }
+            Field {
+                label: "Download (KiB/s)";
+                NumberBox {
+                    label: "Download (KiB/s)";
+                    value <=> Store.draft.download;
+                    edited => {
+                        Api.draft-changed();
+                    }
+                }
+            }
+        }
+    }
+
+    Section {
+        HorizontalLayout {
+            spacing: 10px;
+            alignment: start;
+            Heading {
+                text: "Torrent options";
+                vertical-alignment: center;
+            }
+            if root.locked: Rectangle {
+                border-radius: Theme.radius;
+                background: Theme.caution-bg;
+                HorizontalLayout {
+                    padding-left: 6px;
+                    padding-right: 6px;
+                    padding-top: 2px;
+                    padding-bottom: 2px;
+                    spacing: 4px;
+                    Icon {
+                        source: Icons.lock;
+                        size: 12px;
+                        colorize: Theme.caution;
+                        y: (parent.height - self.height) / 2;
+                    }
+                    Caption {
+                        text: "Locked while running";
+                        color: Theme.caution;
+                    }
+                }
+            }
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            Caption {
+                text: "Emulated client";
+                horizontal-stretch: 3;
+            }
+            Caption {
+                text: "Version";
+                horizontal-stretch: 2;
+            }
+        }
+        ClientPicker {
+            enabled: !root.locked;
+            family <=> Store.draft.family;
+            version <=> Store.draft.version;
+            changed => {
+                Api.draft-changed();
+            }
+        }
+        HorizontalLayout {
+            spacing: 12px;
+            Field {
+                label: "Already done (%)";
+                NumberBox {
+                    label: "Already done (%)";
+                    maximum: 100;
+                    decimals: true;
+                    enabled: !root.locked;
+                    value <=> Store.draft.initial;
+                    edited => {
+                        Api.draft-changed();
+                    }
+                }
+            }
+            Rectangle { }
+        }
+        HorizontalLayout {
+            spacing: 12px;
+            Field {
+                label: "Stop automatically";
+                ComboBox {
+                    enabled: !root.locked;
+                    accessible-label: "Stop automatically";
+                    model: [
+                        "Never",
+                        "After (seconds)",
+                        "Seeders below",
+                        "Leechers below",
+                        "Uploaded above (MiB)",
+                        "Downloaded above (MiB)",
+                        "Leechers per seeder below",
+                        "Ratio reached (all runs)",
+                    ];
+                    current-index <=> Store.draft.stop-kind;
+                    selected => {
+                        Api.draft-changed();
+                    }
+                }
+            }
+            Field {
+                label: "Value";
+                NumberBox {
+                    label: "Value";
+                    decimals: true;
+                    enabled: !root.locked && Store.draft.stop-kind != 0;
+                    value <=> Store.draft.stop-value;
+                    edited => {
+                        Api.draft-changed();
+                    }
+                }
+            }
+        }
+    }
+
+    Card {
+        VerticalLayout {
+            Rectangle {
+                height: 44px;
+                HorizontalLayout {
+                    padding-left: 14px;
+                    padding-right: 14px;
+                    Text {
+                        text: "Identity (advanced)";
+                        vertical-alignment: center;
+                        color: root.locked ? Theme.text-disabled : Theme.text;
+                        horizontal-stretch: 1;
+                    }
+                    Icon {
+                        source: Store.identity-open && !root.locked ? Icons.chevron : Icons.chevron-right;
+                        size: 12px;
+                        y: (parent.height - self.height) / 2;
+                        colorize: root.locked ? Theme.text-disabled : Theme.text;
+                    }
+                }
+                TouchArea {
+                    enabled: !root.locked;
+                    clicked => {
+                        Store.identity-open = !Store.identity-open;
+                    }
+                }
+            }
+            if Store.identity-open && !root.locked: VerticalLayout {
+                padding-left: 14px;
+                padding-right: 14px;
+                padding-bottom: 12px;
+                spacing: 10px;
+                Caption {
+                    text: "Leave a field empty to generate it at every start.";
+                }
+                Field {
+                    label: "Peer ID";
+                    LineEdit {
+                        placeholder-text: "Generated";
+                        text <=> Store.draft.peer-id;
+                        edited => {
+                            Api.draft-text-changed();
+                        }
+                    }
+                }
+                if Store.selected.peer-id-problem != "": Caption {
+                    text: Store.selected.peer-id-problem;
+                    color: Theme.critical;
+                    wrap: word-wrap;
+                    overflow: clip;
+                }
+                Field {
+                    label: "Key";
+                    LineEdit {
+                        placeholder-text: "Generated";
+                        text <=> Store.draft.key;
+                        edited => {
+                            Api.draft-text-changed();
+                        }
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 12px;
+                    Field {
+                        label: "Port (0 = client's port)";
+                        NumberBox {
+                            label: "Port";
+                            maximum: 65535;
+                            value <=> Store.draft.port;
+                            edited => {
+                                Api.draft-changed();
+                            }
+                        }
+                    }
+                    Field {
+                        label: "Peers wanted (0 = default)";
+                        NumberBox {
+                            label: "Peers wanted";
+                            maximum: 1000;
+                            value <=> Store.draft.num-want;
+                            edited => {
+                                Api.draft-changed();
+                            }
+                        }
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    alignment: start;
+                    Button {
+                        text: "Read from running client";
+                        enabled: Store.memory-read-available;
+                        clicked => {
+                            Api.read-identity();
+                        }
+                    }
+                    Button {
+                        text: "Generate new";
+                        clicked => {
+                            Api.clear-identity();
+                        }
+                    }
+                }
+                if Store.selected.identity-status != "": Caption {
+                    text: Store.selected.identity-status;
+                    wrap: word-wrap;
+                    overflow: clip;
+                }
+            }
+        }
+    }
+}

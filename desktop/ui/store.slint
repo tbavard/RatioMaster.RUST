@@ -1,0 +1,239 @@
+// What Rust shows (Store) and what the interface asks Rust to do (Api).
+
+export enum Page { torrents, log, settings, about }
+
+export enum Filter { all, active, errors, stopped }
+
+export enum Status { active, retrying, refused, stopped }
+
+export struct TorrentRow {
+    id: string,
+    name: string,
+    sub-line: string,
+    details: string,
+    details-tooltip: string,
+    status: Status,
+    not-started: bool,
+    status-label: string,
+    status-line: string,
+    status-tooltip: string,
+    accessible-name: string,
+    upload-rate-text: string,
+    download-rate-text: string,
+    upload-rate-line: string,
+    download-rate-line: string,
+    progress: float,
+    progress-line: string,
+    is-incomplete: bool,
+    uploaded-text: string,
+    downloaded-text: string,
+    ratio-text: string,
+    swarm-text: string,
+    elapsed-text: string,
+    next-announce-text: string,
+    all-time-text: string,
+    announce-countdown: string,
+    announce-label: string,
+    is-running: bool,
+    can-start: bool,
+    can-stop: bool,
+    can-announce: bool,
+    has-error: bool,
+    error-is-refusal: bool,
+    error-title: string,
+    error-text: string,
+    peer-id-problem: string,
+    identity-status: string,
+    selected: bool,
+}
+
+export struct Totals {
+    upload-text: string,
+    download-text: string,
+    sent-text: string,
+    all: int,
+    active: int,
+    errors: int,
+    stopped: int,
+}
+
+/// The options of the selected torrent as the user edits them.
+export struct Draft {
+    family: int,
+    version: int,
+    upload: float,
+    download: float,
+    initial: float,
+    stop-kind: int,
+    stop-value: float,
+    peer-id: string,
+    key: string,
+    port: float,
+    num-want: float,
+}
+
+export struct ClientFamily {
+    name: string,
+    versions: [string],
+}
+
+export struct LogRow {
+    id: string,
+    time: string,
+    level: string,
+    warning: bool,
+    error: bool,
+    source: string,
+    is-torrent: bool,
+    color: color,
+    message: string,
+    selected: bool,
+}
+
+export struct SettingsData {
+    theme: int,
+    minimize-to-tray: bool,
+    close-to-tray: bool,
+    start-at-login: bool,
+    resume-torrents: bool,
+    show-notifications: bool,
+    client-family: int,
+    client-version: int,
+    upload: float,
+    download: float,
+    interval: float,
+    upload-jitter: bool,
+    upload-jitter-min: float,
+    upload-jitter-max: float,
+    download-jitter: bool,
+    download-jitter-min: float,
+    download-jitter-max: float,
+    announce-upload: bool,
+    announce-upload-min: float,
+    announce-upload-max: float,
+    announce-download: bool,
+    announce-download-min: float,
+    announce-download-max: float,
+    scrape: bool,
+    pause-without-leechers: bool,
+    ignore-failure: bool,
+    accept-invalid-certificates: bool,
+    listen-for-peers: bool,
+    proxy-type: int,
+    proxy-host: string,
+    proxy-port: float,
+    proxy-user: string,
+    check-for-updates: bool,
+    include-pre-releases: bool,
+}
+
+export struct UpdateBar {
+    open: bool,
+    error: bool,
+    title: string,
+    message: string,
+    busy: bool,
+    can-cancel: bool,
+    show-actions: bool,
+    can-install: bool,
+    progress: float,
+    checking: bool,
+    about-status: string,
+}
+
+export struct Dialog {
+    open: bool,
+    title: string,
+    message: string,
+    confirm-text: string,
+}
+
+export global Store {
+    in property <string> version;
+    in property <string> tray-word: "notification area";
+    in property <string> login-text: "Start RatioMaster.RUST when I sign in to Windows";
+    in property <string> firewall-text;
+    in-out property <Page> page: Page.torrents;
+    in-out property <Filter> filter: Filter.all;
+    in-out property <string> search;
+
+    in property <[TorrentRow]> rows;
+    in property <int> torrent-count;
+    in property <string> empty-list-text;
+    in property <bool> any-can-start;
+    in property <bool> any-can-stop;
+    in property <bool> any-can-announce;
+    in property <bool> has-selected;
+    in property <TorrentRow> selected;
+    in property <int> selected-index: -1;
+    in-out property <Draft> draft;
+    in-out property <bool> identity-open;
+    in property <Totals> totals;
+    in property <[ClientFamily]> families;
+    in property <[string]> family-names;
+    in property <bool> memory-read-available: true;
+
+    in property <[LogRow]> log-rows;
+    in property <string> log-footer;
+    in property <[string]> log-sources: ["All sources", "Application"];
+    in property <string> log-empty-text: "Nothing logged yet.";
+    in-out property <int> log-source;
+    in-out property <int> log-level;
+    in-out property <string> log-search;
+    in-out property <bool> log-follow: true;
+    in property <int> log-scroll-request;
+
+    in-out property <SettingsData> settings;
+    in-out property <string> proxy-password;
+    in property <bool> password-in-file;
+    in property <bool> tray-available: true;
+    in property <string> clients-file;
+
+    in property <UpdateBar> update;
+    in property <bool> closing;
+    in property <bool> dropping;
+    in property <Dialog> dialog;
+    in property <bool> narrow;
+    in property <bool> compact;
+}
+
+export global Api {
+    callback add-torrents();
+    callback select(id: string);
+    callback move-selection(delta: int);
+    callback start(id: string);
+    callback stop(id: string);
+    callback announce(id: string);
+    callback remove-selected();
+    callback start-all();
+    callback stop-all();
+    callback announce-all();
+    callback remove-all();
+    callback reorder(kind: int);
+    callback copy-field(field: int);
+    callback filter-changed();
+    callback draft-changed();
+    callback draft-text-changed();
+    callback read-identity();
+    callback clear-identity();
+
+    callback log-filter-changed();
+    callback log-click(id: string, toggle: bool, range: bool);
+    callback log-copy();
+    callback log-save();
+    callback log-clear();
+
+    callback settings-changed();
+    callback proxy-password-edited(password: string);
+    callback edit-clients-file();
+
+    callback check-updates();
+    callback install-update();
+    callback cancel-update();
+    callback skip-update();
+    callback dismiss-update();
+    callback release-notes();
+    callback project-page();
+
+    callback dialog-closed(confirmed: bool);
+}

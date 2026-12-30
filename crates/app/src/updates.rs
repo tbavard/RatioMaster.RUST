@@ -67,6 +67,17 @@ impl ReqwestGet {
     }
 }
 
+/// The client that downloads an installer: same TLS settings, no limit on the whole transfer.
+pub fn download_client() -> Result<reqwest::Client, String> {
+    let tls = ratiomaster_core::tracker::tls::client_config(false)?;
+    reqwest::Client::builder()
+        .use_preconfigured_tls((*tls).clone())
+        .connect_timeout(CHECK_TIMEOUT)
+        .user_agent("RatioMaster.RUST")
+        .build()
+        .map_err(|e| e.to_string())
+}
+
 impl HttpGet for ReqwestGet {
     fn get<'a>(
         &'a self,

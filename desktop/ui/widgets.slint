@@ -1,0 +1,321 @@
+import { LineEdit, ComboBox } from "std-widgets.slint";
+import { Theme } from "theme.slint";
+import { Status, Store, ClientFamily } from "store.slint";
+
+export global Icons {
+    out property <image> add: @image-url("icons/add.svg");
+    out property <image> play: @image-url("icons/play.svg");
+    out property <image> stop: @image-url("icons/stop.svg");
+    out property <image> refresh: @image-url("icons/refresh.svg");
+    out property <image> delete: @image-url("icons/delete.svg");
+    out property <image> chevron: @image-url("icons/chevron.svg");
+    out property <image> chevron-right: @image-url("icons/chevron-right.svg");
+    out property <image> download: @image-url("icons/download.svg");
+    out property <image> list: @image-url("icons/list.svg");
+    out property <image> help: @image-url("icons/help.svg");
+    out property <image> settings: @image-url("icons/settings.svg");
+    out property <image> copy: @image-url("icons/copy.svg");
+    out property <image> save: @image-url("icons/save.svg");
+    out property <image> clear: @image-url("icons/clear.svg");
+    out property <image> search: @image-url("icons/search.svg");
+    out property <image> lock: @image-url("icons/lock.svg");
+    out property <image> info: @image-url("icons/info.svg");
+    out property <image> menu: @image-url("icons/menu.svg");
+    out property <image> logo: @image-url("../icons/128x128@2x.png");
+}
+
+export component Icon inherits Image {
+    in property <length> size: 16px;
+    width: size;
+    height: size;
+    colorize: Theme.text;
+}
+
+export component Card inherits Rectangle {
+    background: Theme.card;
+    border-width: 1px;
+    border-color: Theme.card-stroke;
+    border-radius: Theme.radius-card;
+    VerticalLayout {
+        @children
+    }
+}
+
+export component Caption inherits Text {
+    font-size: Theme.caption;
+    color: Theme.text-2;
+    overflow: elide;
+    vertical-alignment: center;
+}
+
+export component Heading inherits Text {
+    font-size: Theme.body;
+    font-weight: 600;
+    color: Theme.text;
+}
+
+export component PageTitle inherits Text {
+    font-size: Theme.title;
+    font-weight: 600;
+    color: Theme.text;
+}
+
+export component StatusDot inherits Rectangle {
+    in property <Status> status;
+    in property <bool> not-started;
+    property <color> tint: status == Status.active ? Theme.success : status == Status.retrying ? Theme.caution : status == Status.refused ? Theme.critical : Theme.neutral;
+    width: 9px;
+    height: 9px;
+    border-radius: 4.5px;
+    background: not-started ? transparent : tint;
+    border-width: not-started ? 1.5px : 0;
+    border-color: Theme.neutral;
+}
+
+export component ProgressLine inherits Rectangle {
+    in property <float> percent;
+    height: 3px;
+    border-radius: 1.5px;
+    background: Theme.divider;
+    clip: true;
+    Rectangle {
+        x: 0;
+        width: parent.width * clamp(root.percent, 0, 100) / 100;
+        background: Theme.accent-fill;
+    }
+}
+
+/// A number field: the arrows add 10 (or `step`), Page Up and Page Down 50; an emptied field becomes the minimum or 0.
+export component NumberBox inherits Rectangle {
+    in-out property <float> value;
+    in property <float> minimum: 0;
+    in property <float> maximum: 1000000000;
+    in property <float> step: 10;
+    in property <float> large-step: 50;
+    in property <bool> decimals;
+    in property <bool> enabled: true;
+    in property <string> label;
+    callback edited(value: float);
+    property <bool> editing;
+    property <bool> focused: field.has-focus;
+    min-width: 90px;
+    height: 32px;
+
+    pure function show(v: float) -> string {
+        return "\{round(v * 100) / 100}";
+    }
+
+    function parse() -> float {
+        if (field.text == "") {
+            return root.minimum > 0 ? root.minimum : 0;
+        }
+        if (!field.text.is-float()) {
+            return root.value;
+        }
+        let n = clamp(field.text.to-float(), root.minimum, root.maximum);
+        return root.decimals ? n : round(n);
+    }
+
+    function apply(next: float) {
+        root.editing = false;
+        field.text = show(next);
+        if (next != root.value) {
+            root.value = next;
+            root.edited(next);
+        }
+    }
+
+    function bump(delta: float) {
+        apply(clamp(parse() + delta, root.minimum, root.maximum));
+    }
+
+    init => {
+        field.text = show(root.value);
+    }
+    changed value => {
+        if (!root.editing) {
+            field.text = show(root.value);
+        }
+    }
+    changed focused => {
+        if (!root.focused && root.editing) {
+            apply(parse());
+        }
+    }
+
+    field := LineEdit {
+        width: 100%;
+        height: 100%;
+        enabled: root.enabled;
+        accessible-label: root.label;
+        input-type: root.decimals ? InputType.decimal : InputType.number;
+        edited => {
+            root.editing = true;
+        }
+        accepted => {
+            apply(parse());
+        }
+        key-pressed(event) => {
+            if (event.text == Key.UpArrow) {
+                bump(root.step);
+                return accept;
+            }
+            if (event.text == Key.DownArrow) {
+                bump(-root.step);
+                return accept;
+            }
+            if (event.text == Key.PageUp) {
+                bump(root.large-step);
+                return accept;
+            }
+            if (event.text == Key.PageDown) {
+                bump(-root.large-step);
+                return accept;
+            }
+            return reject;
+        }
+    }
+}
+
+/// A button with a menu on its arrow, like the SplitButton of WinUI.
+export component SplitButton inherits Rectangle {
+    in property <image> icon;
+    in property <string> label;
+    in property <string> extra;
+    in property <bool> enabled: true;
+    callback clicked();
+    callback open-menu(position: Point);
+    height: 32px;
+    border-width: 1px;
+    border-color: Theme.control-stroke;
+    border-radius: Theme.radius;
+    background: Theme.control;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-enabled: root.enabled;
+    accessible-action-default => {
+        if (root.enabled) {
+            root.clicked();
+        }
+    }
+
+    HorizontalLayout {
+        main := Rectangle {
+            border-top-left-radius: Theme.radius;
+            border-bottom-left-radius: Theme.radius;
+            background: main-touch.has-hover && root.enabled ? Theme.control-hover : transparent;
+            HorizontalLayout {
+                padding-left: 10px;
+                padding-right: 10px;
+                spacing: 6px;
+                alignment: center;
+                Icon {
+                    source: root.icon;
+                    y: (parent.height - self.height) / 2;
+                    colorize: root.enabled ? Theme.text : Theme.text-disabled;
+                }
+                if root.extra != "": Text {
+                    text: root.extra;
+                    font-size: 13px;
+                    vertical-alignment: center;
+                    color: root.enabled ? Theme.text : Theme.text-disabled;
+                }
+            }
+            main-touch := TouchArea {
+                enabled: root.enabled;
+                clicked => {
+                    root.clicked();
+                }
+            }
+        }
+        Rectangle {
+            width: 1px;
+            background: Theme.control-stroke;
+        }
+        arrow := Rectangle {
+            width: 28px;
+            border-top-right-radius: Theme.radius;
+            border-bottom-right-radius: Theme.radius;
+            background: arrow-touch.has-hover ? Theme.control-hover : transparent;
+            Icon {
+                source: Icons.chevron;
+                size: 12px;
+            }
+            arrow-touch := TouchArea {
+                clicked => {
+                    root.open-menu({ x: 0, y: root.height + 4px });
+                }
+            }
+        }
+    }
+}
+
+/// The emulated client: family, then version.
+export component ClientPicker inherits HorizontalLayout {
+    in-out property <int> family;
+    in-out property <int> version;
+    in property <bool> enabled: true;
+    callback changed();
+    spacing: 8px;
+
+    ComboBox {
+        horizontal-stretch: 3;
+        enabled: root.enabled;
+        accessible-label: "Emulated client";
+        model: Store.family-names;
+        current-index <=> root.family;
+        selected => {
+            root.version = 0;
+            root.changed();
+        }
+    }
+    ComboBox {
+        horizontal-stretch: 2;
+        enabled: root.enabled;
+        accessible-label: "Version";
+        model: root.family >= 0 && root.family < Store.families.length ? Store.families[root.family].versions : [];
+        current-index <=> root.version;
+        selected => {
+            root.changed();
+        }
+    }
+}
+
+/// A row of a settings card: text on the left, the control on the right.
+export component SettingRow inherits Rectangle {
+    in property <string> text;
+    in property <string> hint;
+    in property <bool> top-line;
+    min-height: 56px;
+    if root.top-line: Rectangle {
+        y: 0;
+        height: 1px;
+        background: Theme.divider;
+    }
+    HorizontalLayout {
+        padding-left: 16px;
+        padding-right: 16px;
+        padding-top: 10px;
+        padding-bottom: 10px;
+        spacing: 24px;
+        VerticalLayout {
+            alignment: center;
+            spacing: 2px;
+            horizontal-stretch: 1;
+            Text {
+                text: root.text;
+                color: Theme.text;
+                wrap: word-wrap;
+            }
+            if root.hint != "": Caption {
+                text: root.hint;
+                wrap: word-wrap;
+                overflow: clip;
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            @children
+        }
+    }
+}

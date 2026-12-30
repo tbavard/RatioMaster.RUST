@@ -1,0 +1,443 @@
+import { Button, Palette, Spinner } from "std-widgets.slint";
+import { Theme } from "theme.slint";
+import { Store, Api, Page, Filter } from "store.slint";
+import { Caption, Icon, Icons, ProgressLine } from "widgets.slint";
+import { TorrentsPage } from "torrents.slint";
+import { LogPage } from "log.slint";
+import { SettingsPage } from "settings.slint";
+import { AboutPage } from "about.slint";
+
+export { Theme, Store, Api, Palette }
+
+component NavItem inherits Rectangle {
+    in property <image> icon;
+    in property <color> dot: transparent;
+    in property <string> label;
+    in property <string> count;
+    in property <bool> selected;
+    in property <bool> compact;
+    callback clicked();
+    height: 36px;
+    border-radius: Theme.radius;
+    background: selected || touch.has-hover ? Theme.subtle-hover : transparent;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-action-default => {
+        root.clicked();
+    }
+
+    if root.selected: Rectangle {
+        x: 0;
+        y: 10px;
+        width: 3px;
+        height: parent.height - 20px;
+        border-radius: 1.5px;
+        background: Theme.accent-fill;
+    }
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 6px;
+        spacing: 14px;
+        Rectangle {
+            width: 16px;
+            if root.dot == transparent: Icon {
+                source: root.icon;
+            }
+            if root.dot != transparent: Rectangle {
+                width: 8px;
+                height: 8px;
+                border-radius: 4px;
+                background: root.dot;
+            }
+        }
+        if !root.compact: Text {
+            text: root.label;
+            color: Theme.text;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+        }
+        if !root.compact && root.count != "": Text {
+            text: root.count;
+            color: Theme.text-2;
+            vertical-alignment: center;
+        }
+    }
+    touch := TouchArea {
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+component UpdateInfoBar inherits Rectangle {
+    border-radius: Theme.radius;
+    border-width: 1px;
+    border-color: Theme.card-stroke;
+    background: Store.update.error ? Theme.critical-bg : Theme.card;
+    VerticalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        padding-top: 10px;
+        padding-bottom: 10px;
+        spacing: 8px;
+        HorizontalLayout {
+            spacing: 16px;
+            HorizontalLayout {
+                spacing: 12px;
+                horizontal-stretch: 1;
+                Text {
+                    text: Store.update.title;
+                    font-weight: 600;
+                    color: Theme.text;
+                    vertical-alignment: center;
+                }
+                Text {
+                    text: Store.update.message;
+                    color: Theme.text;
+                    vertical-alignment: center;
+                    wrap: word-wrap;
+                    horizontal-stretch: 1;
+                }
+            }
+            HorizontalLayout {
+                spacing: 8px;
+                if Store.update.can-cancel: Button {
+                    text: "Cancel";
+                    clicked => {
+                        Api.cancel-update();
+                    }
+                }
+                if Store.update.show-actions && Store.update.can-install: Button {
+                    text: "Install and restart";
+                    primary: true;
+                    clicked => {
+                        Api.install-update();
+                    }
+                }
+                if Store.update.show-actions: Button {
+                    text: "Release notes";
+                    clicked => {
+                        Api.release-notes();
+                    }
+                }
+                if Store.update.show-actions: Button {
+                    text: "Skip this version";
+                    clicked => {
+                        Api.skip-update();
+                    }
+                }
+                if !Store.update.busy: Button {
+                    icon: Icons.clear;
+                    colorize-icon: true;
+                    accessible-label: "Close";
+                    clicked => {
+                        Api.dismiss-update();
+                    }
+                }
+            }
+        }
+        if Store.update.busy: ProgressLine {
+            percent: Store.update.progress;
+        }
+    }
+}
+
+component Overlay inherits Rectangle {
+    background: Theme.smoke;
+    TouchArea { }
+}
+
+export component MainWindow inherits Window {
+    title: "RatioMaster.RUST";
+    icon: @image-url("../icons/128x128.png");
+    preferred-width: 1200px;
+    preferred-height: 760px;
+    min-width: 800px;
+    min-height: 560px;
+    background: Theme.bg-pane;
+    default-font-size: Theme.body;
+    forward-focus: keys;
+
+    keys := FocusScope {
+        key-pressed(event) => {
+            if (Store.dialog.open) {
+                if (event.text == Key.Escape) {
+                    Api.dialog-closed(false);
+                    return accept;
+                }
+                return reject;
+            }
+            if (Store.page != Page.torrents) {
+                return reject;
+            }
+            if ((event.modifiers.control || event.modifiers.meta) && (event.text == "f" || event.text == "F")) {
+                torrents.search-focus();
+                return accept;
+            }
+            if ((event.modifiers.control || event.modifiers.meta) && (event.text == "o" || event.text == "O")) {
+                Api.add-torrents();
+                return accept;
+            }
+            if (event.text == Key.F5) {
+                if (Store.selected.can-announce) {
+                    Api.announce(Store.selected.id);
+                }
+                return accept;
+            }
+            if (event.text == Key.Delete) {
+                Api.remove-selected();
+                return accept;
+            }
+            if (event.text == Key.DownArrow) {
+                Api.move-selection(1);
+                return accept;
+            }
+            if (event.text == Key.UpArrow) {
+                Api.move-selection(-1);
+                return accept;
+            }
+            return reject;
+        }
+
+        HorizontalLayout {
+            VerticalLayout {
+                width: Store.compact ? 48px : 220px;
+                padding: 4px;
+                spacing: 2px;
+                NavItem {
+                    icon: Icons.menu;
+                    label: "Toggle the navigation pane";
+                    compact: true;
+                    width: 40px;
+                    clicked => {
+                        Store.compact = !Store.compact;
+                    }
+                }
+                if !Store.compact: HorizontalLayout {
+                    padding-left: 12px;
+                    height: 32px;
+                    Text {
+                        text: "Torrents";
+                        font-weight: 600;
+                        color: Theme.text;
+                        vertical-alignment: center;
+                    }
+                }
+                NavItem {
+                    icon: Icons.download;
+                    label: "All";
+                    count: "\{Store.totals.all}";
+                    compact: Store.compact;
+                    selected: Store.page == Page.torrents && Store.filter == Filter.all;
+                    clicked => {
+                        Store.page = Page.torrents;
+                        Store.filter = Filter.all;
+                        Api.filter-changed();
+                    }
+                }
+                NavItem {
+                    dot: Theme.success;
+                    label: "Active";
+                    count: "\{Store.totals.active}";
+                    compact: Store.compact;
+                    selected: Store.page == Page.torrents && Store.filter == Filter.active;
+                    clicked => {
+                        Store.page = Page.torrents;
+                        Store.filter = Filter.active;
+                        Api.filter-changed();
+                    }
+                }
+                NavItem {
+                    dot: Theme.critical;
+                    label: "Errors";
+                    count: "\{Store.totals.errors}";
+                    compact: Store.compact;
+                    selected: Store.page == Page.torrents && Store.filter == Filter.errors;
+                    clicked => {
+                        Store.page = Page.torrents;
+                        Store.filter = Filter.errors;
+                        Api.filter-changed();
+                    }
+                }
+                NavItem {
+                    dot: Theme.neutral;
+                    label: "Stopped";
+                    count: "\{Store.totals.stopped}";
+                    compact: Store.compact;
+                    selected: Store.page == Page.torrents && Store.filter == Filter.stopped;
+                    clicked => {
+                        Store.page = Page.torrents;
+                        Store.filter = Filter.stopped;
+                        Api.filter-changed();
+                    }
+                }
+                Rectangle {
+                    height: 13px;
+                    Rectangle {
+                        height: 1px;
+                        background: Theme.divider;
+                    }
+                }
+                NavItem {
+                    icon: Icons.list;
+                    label: "Log";
+                    compact: Store.compact;
+                    selected: Store.page == Page.log;
+                    clicked => {
+                        Store.page = Page.log;
+                    }
+                }
+                Rectangle {
+                    vertical-stretch: 1;
+                }
+                NavItem {
+                    icon: Icons.help;
+                    label: "About";
+                    compact: Store.compact;
+                    selected: Store.page == Page.about;
+                    clicked => {
+                        Store.page = Page.about;
+                    }
+                }
+                NavItem {
+                    icon: Icons.settings;
+                    label: "Settings";
+                    compact: Store.compact;
+                    selected: Store.page == Page.settings;
+                    clicked => {
+                        Store.page = Page.settings;
+                    }
+                }
+            }
+
+            Rectangle {
+                background: Theme.bg;
+                border-top-left-radius: 8px;
+                border-width: 1px;
+                border-color: Theme.card-stroke;
+                VerticalLayout {
+                    if Store.update.open: Rectangle {
+                        VerticalLayout {
+                            padding-left: 12px;
+                            padding-right: 12px;
+                            padding-top: 12px;
+                            UpdateInfoBar { }
+                        }
+                    }
+                    Rectangle {
+                        vertical-stretch: 1;
+                        torrents := TorrentsPage {
+                            visible: Store.page == Page.torrents;
+                        }
+                        LogPage {
+                            visible: Store.page == Page.log;
+                        }
+                        if Store.page == Page.settings: SettingsPage { }
+                        if Store.page == Page.about: AboutPage { }
+                    }
+                }
+            }
+        }
+    }
+
+    if Store.dropping: Rectangle {
+        x: 12px;
+        y: 12px;
+        width: parent.width - 24px;
+        height: parent.height - 24px;
+        border-width: 2px;
+        border-color: Theme.accent-fill;
+        border-radius: Theme.radius-card;
+        background: Theme.drop;
+        Text {
+            text: "Add torrents";
+            font-size: 20px;
+            color: Theme.text;
+        }
+    }
+
+    if Store.closing: Overlay {
+        Rectangle {
+            width: 360px;
+            height: 140px;
+            border-radius: Theme.radius-card;
+            border-width: 1px;
+            border-color: Theme.card-stroke;
+            background: Theme.flyout;
+            VerticalLayout {
+                alignment: center;
+                spacing: 8px;
+                HorizontalLayout {
+                    alignment: center;
+                    Spinner {
+                        width: 32px;
+                        height: 32px;
+                        indeterminate: true;
+                    }
+                }
+                Text {
+                    text: "Stopping the torrents...";
+                    color: Theme.text;
+                    horizontal-alignment: center;
+                }
+                Caption {
+                    text: "The trackers are told that RatioMaster.RUST leaves.";
+                    horizontal-alignment: center;
+                }
+            }
+        }
+    }
+
+    if Store.dialog.open: Overlay {
+        Rectangle {
+            width: min(480px, parent.width - 48px);
+            height: self.preferred-height;
+            border-radius: Theme.radius-card;
+            border-width: 1px;
+            border-color: Theme.card-stroke;
+            background: Theme.flyout;
+            clip: true;
+            VerticalLayout {
+                VerticalLayout {
+                    padding: 24px;
+                    spacing: 12px;
+                    Text {
+                        text: Store.dialog.title;
+                        font-size: 20px;
+                        font-weight: 600;
+                        color: Theme.text;
+                        wrap: word-wrap;
+                    }
+                    Text {
+                        text: Store.dialog.message;
+                        color: Theme.text;
+                        wrap: word-wrap;
+                    }
+                }
+                Rectangle {
+                    background: Theme.bg;
+                    HorizontalLayout {
+                        padding: 24px;
+                        spacing: 8px;
+                        alignment: end;
+                        if Store.dialog.confirm-text != "": Button {
+                            min-width: 120px;
+                            text: Store.dialog.confirm-text;
+                            primary: true;
+                            clicked => {
+                                Api.dialog-closed(true);
+                            }
+                        }
+                        Button {
+                            min-width: 120px;
+                            text: Store.dialog.confirm-text != "" ? "Cancel" : "Close";
+                            clicked => {
+                                Api.dialog-closed(false);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

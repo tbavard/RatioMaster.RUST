@@ -1,0 +1,90 @@
+import { AboutSlint, Button, Spinner } from "std-widgets.slint";
+import { Theme } from "theme.slint";
+import { Store, Api } from "store.slint";
+import { Caption, Icons, PageTitle } from "widgets.slint";
+
+export component AboutPage inherits Rectangle {
+    VerticalLayout {
+        padding-left: 32px;
+        padding-right: 32px;
+        padding-top: 16px;
+        padding-bottom: 32px;
+        spacing: 16px;
+        alignment: start;
+        x: 0;
+        width: min(root.width, 704px);
+
+        PageTitle {
+            text: "About";
+        }
+        HorizontalLayout {
+            spacing: 16px;
+            alignment: start;
+            Image {
+                source: Icons.logo;
+                width: 72px;
+                height: 72px;
+            }
+            VerticalLayout {
+                alignment: center;
+                Text {
+                    text: "RatioMaster.RUST";
+                    font-size: Theme.subtitle;
+                    font-weight: 600;
+                    color: Theme.text;
+                }
+                Caption {
+                    text: "Version \{Store.version}";
+                }
+            }
+        }
+        Text {
+            text: "RatioMaster.RUST emulates the announce requests of popular BitTorrent clients. It never downloads or uploads any file content. Make sure its use is allowed by the trackers you announce to.";
+            color: Theme.text;
+            wrap: word-wrap;
+        }
+        HorizontalLayout {
+            spacing: 12px;
+            alignment: start;
+            Button {
+                text: "Check for updates";
+                enabled: !Store.update.checking && !Store.update.busy;
+                clicked => {
+                    Api.check-updates();
+                }
+            }
+            if Store.update.checking: Spinner {
+                width: 20px;
+                height: 20px;
+                indeterminate: true;
+                y: (parent.height - self.height) / 2;
+            }
+            Caption {
+                text: Store.update.about-status;
+            }
+        }
+        HorizontalLayout {
+            alignment: start;
+            link := Text {
+                text: "Source code and issues on GitHub";
+                color: Theme.accent-fill;
+                TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => {
+                        Api.project-page();
+                    }
+                }
+            }
+        }
+        Caption {
+            text: "Based on RatioMaster.NET by Nikolay Kostov. Released under the MIT license.";
+            color: Theme.text-3;
+        }
+        HorizontalLayout {
+            alignment: start;
+            AboutSlint {
+                height: 120px;
+            }
+        }
+    }
+}

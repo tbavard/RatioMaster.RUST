@@ -1,0 +1,432 @@
+import { Button, ComboBox, LineEdit, ScrollView, Switch } from "std-widgets.slint";
+import { Theme } from "theme.slint";
+import { Store, Api } from "store.slint";
+import { Card, Caption, ClientPicker, Heading, NumberBox, PageTitle, SettingRow } from "widgets.slint";
+
+component Toggle inherits Switch {
+    text: self.checked ? "On" : "Off";
+    toggled => {
+        Api.settings-changed();
+    }
+}
+
+component SectionTitle inherits Heading {
+    height: 40px;
+    vertical-alignment: bottom;
+}
+
+component RangeRow inherits Card {
+    in property <string> title;
+    in-out property <bool> enabled;
+    in-out property <float> minimum;
+    in-out property <float> maximum;
+    HorizontalLayout {
+        padding-left: 16px;
+        padding-right: 16px;
+        padding-top: 10px;
+        padding-bottom: 10px;
+        spacing: 24px;
+        VerticalLayout {
+            alignment: center;
+            spacing: 4px;
+            horizontal-stretch: 1;
+            Text {
+                text: root.title;
+                color: Theme.text;
+                wrap: word-wrap;
+            }
+            HorizontalLayout {
+                alignment: start;
+                Toggle {
+                    accessible-label: root.title;
+                    checked <=> root.enabled;
+                }
+            }
+        }
+        HorizontalLayout {
+            spacing: 12px;
+            VerticalLayout {
+                spacing: 4px;
+                Caption {
+                    text: "Min (KiB/s)";
+                    color: Theme.text;
+                }
+                NumberBox {
+                    width: 110px;
+                    label: "Min";
+                    enabled: root.enabled;
+                    value <=> root.minimum;
+                    edited => {
+                        Api.settings-changed();
+                    }
+                }
+            }
+            VerticalLayout {
+                spacing: 4px;
+                Caption {
+                    text: "Max (KiB/s)";
+                    color: Theme.text;
+                }
+                NumberBox {
+                    width: 110px;
+                    label: "Max";
+                    enabled: root.enabled;
+                    value <=> root.maximum;
+                    edited => {
+                        Api.settings-changed();
+                    }
+                }
+            }
+        }
+    }
+}
+
+export component SettingsPage inherits ScrollView {
+    VerticalLayout {
+        padding-left: 32px;
+        padding-right: 32px;
+        padding-top: 16px;
+        padding-bottom: 32px;
+        spacing: 4px;
+        x: 0;
+        width: min(root.visible-width, 860px);
+
+        PageTitle {
+            text: "Settings";
+        }
+
+        SectionTitle {
+            text: "Appearance";
+        }
+        Card {
+            SettingRow {
+                text: "Theme";
+                ComboBox {
+                    width: 200px;
+                    accessible-label: "Theme";
+                    model: ["Use system setting", "Light", "Dark"];
+                    current-index <=> Store.settings.theme;
+                    selected => {
+                        Api.settings-changed();
+                    }
+                }
+            }
+        }
+        Card {
+            VerticalLayout {
+                SettingRow {
+                    text: "Minimize to the \{Store.tray-word}";
+                    Toggle {
+                        enabled: Store.tray-available;
+                        checked <=> Store.settings.minimize-to-tray;
+                    }
+                }
+                SettingRow {
+                    top-line: true;
+                    text: "Keep running in the \{Store.tray-word} when the window is closed";
+                    Toggle {
+                        enabled: Store.tray-available;
+                        checked <=> Store.settings.close-to-tray;
+                    }
+                }
+                SettingRow {
+                    top-line: true;
+                    text: Store.login-text;
+                    Toggle {
+                        checked <=> Store.settings.start-at-login;
+                    }
+                }
+                SettingRow {
+                    top-line: true;
+                    text: "Start again the torrents that were running when RatioMaster.RUST closed";
+                    Toggle {
+                        checked <=> Store.settings.resume-torrents;
+                    }
+                }
+                SettingRow {
+                    top-line: true;
+                    text: "Notify me when a torrent is refused or reaches its stop condition, and when an update is available";
+                    Toggle {
+                        checked <=> Store.settings.show-notifications;
+                    }
+                }
+            }
+        }
+
+        SectionTitle {
+            text: "Defaults for new torrents";
+        }
+        Card {
+            SettingRow {
+                text: "Emulated client";
+                hint: "Identity the tracker sees";
+                ClientPicker {
+                    width: 360px;
+                    family <=> Store.settings.client-family;
+                    version <=> Store.settings.client-version;
+                    changed => {
+                        Api.settings-changed();
+                    }
+                }
+            }
+        }
+        Card {
+            SettingRow {
+                text: "Upload speed (KiB/s)";
+                NumberBox {
+                    width: 160px;
+                    label: "Upload speed";
+                    value <=> Store.settings.upload;
+                    edited => {
+                        Api.settings-changed();
+                    }
+                }
+            }
+        }
+        Card {
+            SettingRow {
+                text: "Download speed (KiB/s)";
+                NumberBox {
+                    width: 160px;
+                    label: "Download speed";
+                    value <=> Store.settings.download;
+                    edited => {
+                        Api.settings-changed();
+                    }
+                }
+            }
+        }
+        Card {
+            SettingRow {
+                text: "Announce interval (seconds)";
+                hint: "Between 60 and 3600; the tracker may override it";
+                NumberBox {
+                    width: 160px;
+                    label: "Announce interval";
+                    minimum: 60;
+                    maximum: 3600;
+                    step: 60;
+                    value <=> Store.settings.interval;
+                    edited => {
+                        Api.settings-changed();
+                    }
+                }
+            }
+        }
+
+        SectionTitle {
+            text: "Random variation";
+        }
+        Caption {
+            text: "Every second, a random amount between Min and Max is added to the speed of the torrent. At every announce, the speed itself can instead be redrawn between Min and Max. Applied when a torrent is started.";
+            wrap: word-wrap;
+            overflow: clip;
+        }
+        RangeRow {
+            title: "Add a random amount to the upload speed";
+            enabled <=> Store.settings.upload-jitter;
+            minimum <=> Store.settings.upload-jitter-min;
+            maximum <=> Store.settings.upload-jitter-max;
+        }
+        RangeRow {
+            title: "Add a random amount to the download speed";
+            enabled <=> Store.settings.download-jitter;
+            minimum <=> Store.settings.download-jitter-min;
+            maximum <=> Store.settings.download-jitter-max;
+        }
+        RangeRow {
+            title: "Redraw the upload speed at every announce";
+            enabled <=> Store.settings.announce-upload;
+            minimum <=> Store.settings.announce-upload-min;
+            maximum <=> Store.settings.announce-upload-max;
+        }
+        RangeRow {
+            title: "Redraw the download speed at every announce";
+            enabled <=> Store.settings.announce-download;
+            minimum <=> Store.settings.announce-download-min;
+            maximum <=> Store.settings.announce-download-max;
+        }
+
+        SectionTitle {
+            text: "Tracker behavior";
+        }
+        Card {
+            VerticalLayout {
+                SettingRow {
+                    text: "Ask the tracker for seeder and leecher counts (scrape)";
+                    Toggle {
+                        checked <=> Store.settings.scrape;
+                    }
+                }
+                SettingRow {
+                    top-line: true;
+                    text: "Pause uploading while nobody is downloading";
+                    Toggle {
+                        checked <=> Store.settings.pause-without-leechers;
+                    }
+                }
+                SettingRow {
+                    top-line: true;
+                    text: "Keep going when the tracker reports an error";
+                    Toggle {
+                        checked <=> Store.settings.ignore-failure;
+                    }
+                }
+                SettingRow {
+                    top-line: true;
+                    text: "Accept invalid HTTPS certificates";
+                    Toggle {
+                        checked <=> Store.settings.accept-invalid-certificates;
+                    }
+                }
+                SettingRow {
+                    top-line: true;
+                    text: "Answer peers on the announced port\{Store.firewall-text}";
+                    Toggle {
+                        checked <=> Store.settings.listen-for-peers;
+                    }
+                }
+            }
+        }
+
+        SectionTitle {
+            text: "Proxy";
+        }
+        Card {
+            VerticalLayout {
+                SettingRow {
+                    text: "Type";
+                    ComboBox {
+                        width: 200px;
+                        accessible-label: "Proxy type";
+                        model: ["None", "HTTP", "SOCKS4", "SOCKS4a", "SOCKS5"];
+                        current-index <=> Store.settings.proxy-type;
+                        selected => {
+                            Api.settings-changed();
+                        }
+                    }
+                }
+                if Store.settings.proxy-type != 0: SettingRow {
+                    top-line: true;
+                    text: "Host";
+                    LineEdit {
+                        width: 240px;
+                        accessible-label: "Proxy host";
+                        text <=> Store.settings.proxy-host;
+                        accepted => {
+                            Api.settings-changed();
+                        }
+                        changed has-focus => {
+                            if (!self.has-focus) {
+                                Api.settings-changed();
+                            }
+                        }
+                    }
+                }
+                if Store.settings.proxy-type != 0: SettingRow {
+                    top-line: true;
+                    text: "Port";
+                    NumberBox {
+                        width: 140px;
+                        label: "Proxy port";
+                        maximum: 65535;
+                        value <=> Store.settings.proxy-port;
+                        edited => {
+                            Api.settings-changed();
+                        }
+                    }
+                }
+                if Store.settings.proxy-type != 0: SettingRow {
+                    top-line: true;
+                    text: "User name";
+                    LineEdit {
+                        width: 240px;
+                        accessible-label: "Proxy user name";
+                        text <=> Store.settings.proxy-user;
+                        accepted => {
+                            Api.settings-changed();
+                        }
+                        changed has-focus => {
+                            if (!self.has-focus) {
+                                Api.settings-changed();
+                            }
+                        }
+                    }
+                }
+                if Store.settings.proxy-type != 0: SettingRow {
+                    top-line: true;
+                    text: "Password";
+                    hint: Store.password-in-file ? "No keyring was found: the password is kept in a file only you can read." : "";
+                    LineEdit {
+                        width: 240px;
+                        input-type: password;
+                        accessible-label: "Proxy password";
+                        text <=> Store.proxy-password;
+                        edited(text) => {
+                            Api.proxy-password-edited(text);
+                        }
+                    }
+                }
+            }
+        }
+
+        SectionTitle {
+            text: "Updates";
+        }
+        Card {
+            VerticalLayout {
+                SettingRow {
+                    text: "Check for a new version when RatioMaster.RUST starts";
+                    Toggle {
+                        checked <=> Store.settings.check-for-updates;
+                    }
+                }
+                SettingRow {
+                    top-line: true;
+                    text: "Include pre-release versions";
+                    Toggle {
+                        checked <=> Store.settings.include-pre-releases;
+                    }
+                }
+            }
+        }
+
+        SectionTitle {
+            text: "Advanced";
+        }
+        Card {
+            HorizontalLayout {
+                padding: 16px;
+                spacing: 24px;
+                VerticalLayout {
+                    spacing: 2px;
+                    horizontal-stretch: 1;
+                    Text {
+                        text: "Client definitions";
+                        color: Theme.text;
+                    }
+                    Caption {
+                        text: "Edit the emulated clients (peer id, headers, query format). Restart RatioMaster.RUST to apply changes.";
+                        wrap: word-wrap;
+                        overflow: clip;
+                    }
+                    Caption {
+                        text: Store.clients-file;
+                        color: Theme.text-3;
+                        wrap: char-wrap;
+                        overflow: clip;
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    Button {
+                        text: "Edit clients.json";
+                        clicked => {
+                            Api.edit-clients-file();
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,184 @@
+import { Button, ComboBox, LineEdit, ListView } from "std-widgets.slint";
+import { Theme } from "theme.slint";
+import { Store, Api, LogRow } from "store.slint";
+import { Caption, Icons, PageTitle } from "widgets.slint";
+
+component LogLine inherits Rectangle {
+    in property <LogRow> line;
+    height: 24px;
+    background: line.selected ? Theme.selected-row : line.error ? Theme.critical-bg : line.warning ? Theme.caution-bg : touch.has-hover ? Theme.subtle-hover : transparent;
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        spacing: 10px;
+        Text {
+            width: 62px;
+            text: root.line.time;
+            color: Theme.text-3;
+            font-family: Theme.mono-font;
+            font-size: 12px;
+            vertical-alignment: center;
+        }
+        Text {
+            width: 44px;
+            text: root.line.level;
+            color: Theme.text-3;
+            font-family: Theme.mono-font;
+            font-size: 12px;
+            vertical-alignment: center;
+        }
+        HorizontalLayout {
+            width: 230px;
+            spacing: 6px;
+            if root.line.is-torrent: Rectangle {
+                width: 8px;
+                height: 8px;
+                y: (parent.height - self.height) / 2;
+                border-radius: 4px;
+                background: root.line.color;
+            }
+            Text {
+                text: root.line.source;
+                color: root.line.is-torrent ? Theme.text : Theme.text-3;
+                font-family: Theme.mono-font;
+                font-size: 12px;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+        }
+        Text {
+            text: root.line.message;
+            color: Theme.text;
+            font-family: Theme.mono-font;
+            font-size: 12px;
+            vertical-alignment: center;
+            overflow: elide;
+            horizontal-stretch: 1;
+        }
+    }
+    touch := TouchArea {
+        pointer-event(event) => {
+            if (event.button == PointerEventButton.left && event.kind == PointerEventKind.down) {
+                Api.log-click(root.line.id, event.modifiers.control || event.modifiers.meta, event.modifiers.shift);
+            }
+        }
+    }
+}
+
+export component LogPage inherits Rectangle {
+    property <int> scroll-request: Store.log-scroll-request;
+    changed scroll-request => {
+        if (Store.log-follow) {
+            list.content-y = min(0px, list.visible-height - list.content-height);
+        }
+    }
+
+    VerticalLayout {
+        padding-left: 32px;
+        padding-right: 32px;
+        padding-top: 16px;
+        padding-bottom: 16px;
+        spacing: 10px;
+
+        PageTitle {
+            text: "Log";
+        }
+
+        HorizontalLayout {
+            spacing: 8px;
+            ComboBox {
+                width: 230px;
+                accessible-label: "Source";
+                model: Store.log-sources;
+                current-index <=> Store.log-source;
+                selected => {
+                    Api.log-filter-changed();
+                }
+            }
+            ComboBox {
+                width: 190px;
+                accessible-label: "Level";
+                model: ["All levels", "Warnings and errors"];
+                current-index <=> Store.log-level;
+                selected => {
+                    Api.log-filter-changed();
+                }
+            }
+            LineEdit {
+                min-width: 120px;
+                horizontal-stretch: 1;
+                placeholder-text: "Search in the log";
+                accessible-label: "Search in the log";
+                text <=> Store.log-search;
+                edited => {
+                    Api.log-filter-changed();
+                }
+            }
+            Button {
+                text: "Follow";
+                checkable: true;
+                checked <=> Store.log-follow;
+                clicked => {
+                    if (Store.log-follow) {
+                        list.content-y = min(0px, list.visible-height - list.content-height);
+                    }
+                }
+            }
+            Button {
+                text: "Copy";
+                icon: Icons.copy;
+                colorize-icon: true;
+                clicked => {
+                    Api.log-copy();
+                }
+            }
+            Button {
+                text: "Save";
+                icon: Icons.save;
+                colorize-icon: true;
+                clicked => {
+                    Api.log-save();
+                }
+            }
+            Button {
+                text: "Clear";
+                icon: Icons.clear;
+                colorize-icon: true;
+                clicked => {
+                    Api.log-clear();
+                }
+            }
+        }
+
+        Rectangle {
+            vertical-stretch: 1;
+            clip: true;
+            background: Theme.card;
+            border-width: 1px;
+            border-color: Theme.card-stroke;
+            border-radius: Theme.radius-card;
+            list := ListView {
+                width: 100%;
+                height: 100%;
+                for line in Store.log-rows: LogLine {
+                    line: line;
+                }
+                scrolled => {
+                    if (self.content-y > self.visible-height - self.content-height + 48px) {
+                        Store.log-follow = false;
+                    }
+                }
+            }
+            if Store.log-rows.length == 0: Text {
+                text: Store.log-empty-text;
+                color: Theme.text-2;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+        }
+
+        Caption {
+            text: Store.log-footer;
+        }
+    }
+}
