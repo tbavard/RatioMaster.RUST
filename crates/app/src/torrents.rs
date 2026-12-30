@@ -12,7 +12,6 @@ use ratiomaster_core::engine::{RatioSession, SessionSnapshot, SessionState};
 use ratiomaster_core::format::{byte_size, duration, fixed, one_optional_decimal};
 use ratiomaster_core::torrent::TorrentMetadata;
 use serde::{Deserialize, Serialize};
-use ts_rs::TS;
 
 use crate::library::{LoadedTorrent, TorrentEntry, TorrentLibrary, check_peer_id, to_int};
 use crate::log::LogStore;
@@ -23,9 +22,8 @@ const SAVE_DELAY: Duration = Duration::from_millis(500);
 const PROGRESS_SAVE_EVERY: Duration = Duration::from_secs(60);
 const STOP_ALL_TIMEOUT: Duration = Duration::from_secs(10);
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, TS)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize)]
 #[serde(rename_all = "camelCase")]
-#[ts(export, export_to = "TorrentStatus.ts")]
 pub enum TorrentStatus {
     Active,
     Retrying,
@@ -33,15 +31,13 @@ pub enum TorrentStatus {
     Stopped,
 }
 
-#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, TS)]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
-#[ts(export, export_to = "TorrentOptions.ts")]
 pub struct TorrentOptions {
     pub client_name: String,
     pub upload_rate_kib: f64,
     pub download_rate_kib: f64,
     pub initial_percent: f64,
-    #[ts(type = "number")]
     pub stop_kind_index: i64,
     pub stop_value: f64,
     pub custom_peer_id: String,
@@ -51,9 +47,8 @@ pub struct TorrentOptions {
 }
 
 /// Everything the page shows for one torrent; computed here so the logic stays testable.
-#[derive(Debug, Clone, Serialize, PartialEq, TS)]
+#[derive(Debug, Clone, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
-#[ts(export, export_to = "TorrentView.ts")]
 pub struct TorrentView {
     pub id: String,
     pub name: String,
@@ -95,19 +90,14 @@ pub struct TorrentView {
     pub info_hash: String,
     pub tracker: String,
     pub options: TorrentOptions,
-    #[ts(type = "number")]
     pub current_upload_rate: i64,
-    #[ts(type = "number")]
     pub current_download_rate: i64,
-    #[ts(type = "number")]
     pub session_uploaded: i64,
-    #[ts(type = "number")]
     pub all_time_uploaded: i64,
 }
 
-#[derive(Debug, Clone, Default, Serialize, PartialEq, TS)]
+#[derive(Debug, Clone, Default, Serialize, PartialEq)]
 #[serde(rename_all = "camelCase")]
-#[ts(export, export_to = "TorrentTotals.ts")]
 pub struct TorrentTotals {
     pub upload_text: String,
     pub download_text: String,
@@ -118,9 +108,8 @@ pub struct TorrentTotals {
     pub stopped: u32,
 }
 
-#[derive(Debug, Clone, Default, Serialize, TS)]
+#[derive(Debug, Clone, Default, Serialize)]
 #[serde(rename_all = "camelCase")]
-#[ts(export, export_to = "TorrentsUpdate.ts")]
 pub struct TorrentsUpdate {
     pub updated: Vec<TorrentView>,
     pub removed: Vec<String>,
@@ -410,9 +399,8 @@ impl Item {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize, TS)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "camelCase")]
-#[ts(export, export_to = "ReorderKind.ts")]
 pub enum ReorderKind {
     NameAz,
     NameZa,
@@ -420,18 +408,16 @@ pub enum ReorderKind {
 }
 
 /// What happened to the files given to [`TorrentManager::add_files`].
-#[derive(Debug, Clone, Default, Serialize, TS)]
+#[derive(Debug, Clone, Default, Serialize)]
 #[serde(rename_all = "camelCase")]
-#[ts(export, export_to = "AddResult.ts")]
 pub struct AddResult {
     /// The torrent to select: the last one added or found already in the list.
     pub select_id: Option<String>,
     pub errors: Vec<AddError>,
 }
 
-#[derive(Debug, Clone, Serialize, TS)]
+#[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
-#[ts(export, export_to = "AddError.ts")]
 pub struct AddError {
     pub file: String,
     pub message: String,

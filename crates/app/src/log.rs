@@ -6,7 +6,6 @@ use std::sync::{Arc, Mutex};
 use chrono::{DateTime, Local};
 use ratiomaster_core::engine::{LogLevel, LogSink};
 use serde::Serialize;
-use ts_rs::TS;
 
 pub const CAPACITY: usize = 2000;
 pub const PALETTE_SIZE: usize = 8;
@@ -77,9 +76,8 @@ pub fn level_text(level: LogLevel) -> &'static str {
     }
 }
 
-#[derive(Debug, Clone, Serialize, TS)]
+#[derive(Debug, Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
-#[ts(export, export_to = "LogEntryView.ts")]
 pub struct LogEntryView {
     pub id: String,
     pub time: String,

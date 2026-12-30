@@ -1,5 +1,5 @@
 [workspace]
-members = ["crates/core", "crates/app", "src-tauri"]
+members = ["crates/core", "crates/app", "desktop"]
 resolver = "3"
 
 [workspace.package]
@@ -40,7 +40,6 @@ thiserror = "2"
 chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
 base64 = "0.23"
 keyring = "4"
-ts-rs = "12"
 tempfile = "3"
 rstest = "0.29"
 rcgen = "0.14"

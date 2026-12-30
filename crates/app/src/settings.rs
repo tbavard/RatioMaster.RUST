@@ -9,13 +9,11 @@ use std::time::Duration;
 use ratiomaster_core::clients::DEFAULT_CLIENT_NAME;
 use ratiomaster_core::net::{ProxySettings, ProxyType};
 use serde::{Deserialize, Serialize};
-use ts_rs::TS;
 
 use crate::files;
 use crate::log::LogStore;
 
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "Theme.ts")]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Theme {
     #[default]
     System,
@@ -23,8 +21,7 @@ pub enum Theme {
     Dark,
 }
 
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize, TS)]
-#[ts(export, export_to = "ProxyKind.ts")]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub enum ProxyKind {
     #[default]
     None,
@@ -46,16 +43,14 @@ impl From<ProxyKind> for ProxyType {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, TS)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "PascalCase", default)]
-#[ts(export, export_to = "AppSettings.ts")]
 pub struct AppSettings {
     pub theme: Theme,
     pub minimize_to_tray: bool,
     pub close_to_tray: bool,
     pub client_name: String,
     /// The listening port of each emulated client, drawn once and kept, as a real client keeps its port.
-    #[ts(skip)]
     pub client_ports: BTreeMap<String, i32>,
     pub upload_rate_ki_b: i32,
     pub download_rate_ki_b: i32,
@@ -83,7 +78,6 @@ pub struct AppSettings {
     pub start_at_login: bool,
     /// The name of the field in RatioMaster.NET; read once into `start_at_login`.
     #[serde(rename = "StartWithWindows", skip_serializing)]
-    #[ts(skip)]
     pub legacy_start_with_windows: Option<bool>,
     pub show_notifications: bool,
     pub include_pre_releases: bool,
@@ -94,7 +88,6 @@ pub struct AppSettings {
     pub proxy_user: String,
     /// Only read, from files of RatioMaster.NET or older versions: the password lives in the OS keyring.
     #[serde(rename = "ProxyPassword", skip_serializing)]
-    #[ts(skip)]
     pub legacy_proxy_password: Option<String>,
 }
 
