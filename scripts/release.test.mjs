@@ -15,17 +15,19 @@ test("release notes come from the section of the version", () => {
 
 const cargo = '[workspace]\nmembers = []\n\n[workspace.package]\nversion = "1.0.0"\nedition = "2024"\n';
 
-test("the tag must match Cargo.toml and package.json", () => {
+test("the tag must match Cargo.toml", () => {
   assert.equal(workspaceVersion(cargo), "1.0.0");
-  assert.deepEqual(checkVersion("v1.0.0", cargo, '{"version":"1.0.0"}'), []);
-  assert.equal(checkVersion("v1.0.1", cargo, '{"version":"1.0.0"}').length, 2);
-  assert.equal(checkVersion("v1.0.0-beta.1", cargo, '{"version":"1.0.0"}').length, 2);
+  assert.deepEqual(checkVersion("v1.0.0", cargo), []);
+  assert.equal(checkVersion("v1.0.1", cargo).length, 1);
+  assert.equal(checkVersion("v1.0.0-beta.1", cargo).length, 1);
 });
 
 test("bundles get stable names that the in-app update rules recognise", () => {
   assert.deepEqual(classify("RatioMaster.RUST_1.0.0_x64-setup.exe", "1.0.0").name, "RatioMaster.RUST_1.0.0_x64-setup.exe");
   assert.equal(classify("RatioMaster.RUST.app.tar.gz", "1.0.0").name, "RatioMaster.RUST_1.0.0_universal.app.tar.gz");
   assert.equal(classify("RatioMaster.RUST_1.0.0_amd64.deb", "1.0.0").keys[0], "linux-x86_64-deb");
+  assert.equal(classify("ratiomaster-rust_1.0.0_x64-setup.exe", "1.0.0").name, "RatioMaster.RUST_1.0.0_x64-setup.exe");
+  assert.equal(classify("ratiomaster-rust_1.0.0_x86_64.AppImage", "1.0.0").name, "RatioMaster.RUST_1.0.0_amd64.AppImage");
   assert.equal(classify("RatioMaster.RUST_1.0.0_x64-setup.exe.sig", "1.0.0"), null);
 });
 

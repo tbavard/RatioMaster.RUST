@@ -23,15 +23,11 @@ export function workspaceVersion(cargoToml) {
   return section.match(/^version\s*=\s*"([^"]+)"/m)?.[1] ?? "";
 }
 
-/** The tag must name the version of Cargo.toml and package.json, pre-release suffix included. */
-export function checkVersion(tag, cargoToml, packageJson) {
+/** The tag must name the version of Cargo.toml, pre-release suffix included. */
+export function checkVersion(tag, cargoToml) {
   const tagVersion = tag.replace(/^v/, "");
   const cargo = workspaceVersion(cargoToml);
-  const npm = JSON.parse(packageJson).version;
-  const errors = [];
-  if (cargo !== tagVersion) errors.push(`Tag ${tag} does not match version ${cargo} in Cargo.toml.`);
-  if (npm !== tagVersion) errors.push(`Tag ${tag} does not match version ${npm} in package.json.`);
-  return errors;
+  return cargo === tagVersion ? [] : [`Tag ${tag} does not match version ${cargo} in Cargo.toml.`];
 }
 
 const KINDS = [

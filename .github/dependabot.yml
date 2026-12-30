@@ -7,17 +7,6 @@ updates:
     groups:
       cargo:
         patterns: ["*"]
-  - package-ecosystem: npm
-    directory: /
-    schedule:
-      interval: weekly
-    groups:
-      npm:
-        patterns: ["*"]
-    ignore:
-      # svelte-check only has experimental support for TypeScript 7.
-      - dependency-name: typescript
-        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule:

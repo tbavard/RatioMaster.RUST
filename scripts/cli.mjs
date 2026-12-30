@@ -7,7 +7,7 @@ const [command, ...args] = process.argv.slice(2);
 
 switch (command) {
   case "check-version": {
-    const errors = checkVersion(args[0], readFileSync("Cargo.toml", "utf8"), readFileSync("package.json", "utf8"));
+    const errors = checkVersion(args[0], readFileSync("Cargo.toml", "utf8"));
     for (const error of errors) console.error(error);
     process.exit(errors.length ? 1 : 0);
     break;

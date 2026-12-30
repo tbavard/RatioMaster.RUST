@@ -667,6 +667,10 @@ pub fn run() {
         });
         add_paths(initial_paths);
     });
+    if settings.get().start_at_login {
+        // Registered again at every start, so a moved or renamed installation still starts.
+        let _ = platform::autostart(true);
+    }
     if settings.get().resume_torrents_on_start {
         let resuming = manager.clone();
         runtime.spawn(async move { resuming.resume_running() });

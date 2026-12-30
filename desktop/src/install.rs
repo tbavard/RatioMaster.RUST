@@ -167,3 +167,28 @@ fn replace_bundle(bundle: &std::path::Path, data: &[u8]) -> Result<(), String> {
 fn replace_bundle(_bundle: &std::path::Path, _data: &[u8]) -> Result<(), String> {
     Err("Application bundles exist only on macOS.".into())
 }
+
+#[cfg(test)]
+mod tests {
+    use super::verify;
+
+    const SIGNED: &[u8] = include_bytes!("../testdata/signed.txt");
+    const SIGNATURE: &str = include_str!("../testdata/signed.txt.sig");
+
+    #[test]
+    fn a_file_signed_with_the_release_key_is_accepted() {
+        assert_eq!(verify(SIGNED, SIGNATURE), Ok(()));
+    }
+
+    #[test]
+    fn a_changed_file_is_refused() {
+        let mut changed = SIGNED.to_vec();
+        changed[0] ^= 1;
+        assert!(verify(&changed, SIGNATURE).is_err());
+    }
+
+    #[test]
+    fn a_garbled_signature_is_refused() {
+        assert!(verify(SIGNED, "not a signature").is_err());
+    }
+}

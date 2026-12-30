@@ -8,6 +8,10 @@ authors.workspace = true
 repository.workspace = true
 rust-version.workspace = true
 
+[[bin]]
+name = "ratiomaster-rust"
+path = "src/main.rs"
+
 [build-dependencies]
 slint-build = "1.19"
 
@@ -58,3 +62,29 @@ tar = "0.4"
 
 [lints]
 workspace = true
+
+[package.metadata.packager]
+product-name = "RatioMaster.RUST"
+identifier = "io.github.tbavard.ratiomaster-rust"
+publisher = "Thibault Bavard"
+authors = ["Thibault Bavard"]
+copyright = "Copyright (c) 2006-2016 Nikolay Kostov, (c) 2026 Thibault Bavard"
+category = "Utility"
+description = "Fakes the upload and download stats of torrents to BitTorrent trackers"
+long-description = "RatioMaster.RUST fakes the upload and download stats of torrents to BitTorrent trackers, emulating popular clients byte for byte. It never downloads or uploads any file content."
+homepage = "https://github.com/tbavard/RatioMaster.RUST"
+license-file = "../LICENSE"
+out-dir = "../target/packager"
+binaries-dir = "../target/packager/bin"
+binaries = [{ path = "ratiomaster-rust", main = true }]
+icons = ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico"]
+
+[package.metadata.packager.nsis]
+installer-mode = "currentUser"
+
+[package.metadata.packager.deb]
+depends = ["libayatana-appindicator3-1", "libgtk-3-0", "libxdo3"]
+
+[package.metadata.packager.macos]
+signing-identity = "-"
+minimum-system-version = "11.0"
