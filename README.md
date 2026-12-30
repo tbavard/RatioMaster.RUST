@@ -30,6 +30,34 @@ own settings, and RatioMaster.NET never updates itself to this one.
 - Light and dark themes, following the system by default
 - Updates from the GitHub releases, signed and checked before they are installed
 
+## Performance
+
+Three versions were measured on Windows 11 (AMD Threadripper PRO 5945WX, 128 GB), with release builds, the window open,
+and 100 torrents announcing every minute to a local tracker:
+
+- RatioMaster.NET 2.3.4 (WinUI 3);
+- RatioMaster.RUST 1.0.0-beta.1, the Tauri version of this branch;
+- a port of the same application to a native [Slint](https://slint.dev) interface, kept on the
+  [`slint`](https://github.com/tbavard/RatioMaster.RUST/tree/slint) branch (`desktop` folder).
+
+Memory is the private working set of every process of the application (what the Task Manager shows), WebView2 included
+for Tauri; processor time is the share of one core over two minutes.
+
+| | RatioMaster.NET 2.3.4 | RatioMaster.RUST (Tauri) | RatioMaster.RUST (Slint) |
+|---|---|---|---|
+| Download | 94 MB | **4.5 MB** | 9.5 MB |
+| Installed size | 235 MB, 532 files | **18 MB** | 25 MB |
+| Window shown, no torrent | 0.74 s | 0.70 s | **0.23 s** |
+| Window shown, 100 torrents | 1.5 s | 1.5 s | **1.0 s** |
+| Memory, no torrent | 48 MB | 81 MB | **7 MB** |
+| Memory, 100 torrents | 102 MB | 198 MB | **15 MB** |
+| Processor, 100 torrents | 3.4 % | 4.0 % | **1.5 %** |
+| Threads, 100 torrents | 117 | 273 (8 processes) | **8** |
+| Clean exit, 100 torrents | 0.39 s | **0.11 s** | 0.25 s |
+
+The three versions sent the same 700 requests to the tracker during each run. Most of the memory and processor time
+of the Tauri version goes to WebView2, which draws the interface; its own process needs about 9 MB with 100 torrents.
+
 ## Repository layout
 
 | Folder | Content |
